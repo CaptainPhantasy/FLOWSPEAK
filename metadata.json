@@ -1,0 +1,7 @@
+{
+  "name": "FlowSpeak",
+  "description": "Professional workflow diagramming and process visualization powered by AI.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
