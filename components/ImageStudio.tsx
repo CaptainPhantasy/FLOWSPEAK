@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { generateImage, editImage, ImageGenerationParams } from '../services/geminiService';
+import { generateImage, editImage, ImageGenerationParams } from '../services/aiService';
 import { Image as ImageIcon, Wand2, Upload, Trash2, Layers, Download, RefreshCw } from 'lucide-react';
 
 const ImageStudio: React.FC = () => {

@@ -9,11 +9,36 @@ import {
   Loader2,
 } from 'lucide-react';
 import { WorkspaceMode } from './types/diagram';
+import SetupWizard from './components/SetupWizard';
+import { getProviderStatus, type ProviderStatus } from './services/aiService';
 
 const App: React.FC = () => {
   const [mode, setMode] = useState<WorkspaceMode>('interactive');
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [provider, setProvider] = useState<ProviderStatus | null>(null);
+  const [setupDismissed, setSetupDismissed] = useState(
+    () => sessionStorage.getItem('flowspeak_setup_dismissed') === '1'
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    getProviderStatus()
+      .then((status) => {
+        if (!cancelled) setProvider(status);
+      })
+      .catch(() => {
+        if (!cancelled) setProvider(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const dismissSetup = () => {
+    sessionStorage.setItem('flowspeak_setup_dismissed', '1');
+    setSetupDismissed(true);
+  };
 
   const editorRef = useRef<DiagramEditorHandle>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -170,6 +195,16 @@ const App: React.FC = () => {
           onExportStateChange={setIsExporting}
         />
       </main>
+
+      {provider && !provider.configured && !setupDismissed && (
+        <SetupWizard
+          onDone={(status) => {
+            setProvider(status);
+            dismissSetup();
+          }}
+          onSkip={dismissSetup}
+        />
+      )}
     </div>
   );
 };

@@ -42,11 +42,12 @@ import {
   GraphSyncPayload,
 } from './InteractiveGraph';
 import CommandPalette from './CommandPalette';
+import AiProviderSettings from './AiProviderSettings';
 import {
   generateGraphData,
   generateDiagramCode,
   expandNode,
-} from '../services/geminiService';
+} from '../services/aiService';
 import {
   CustomNodeData,
   DiagramProject,
@@ -1564,7 +1565,7 @@ const DiagramEditor = forwardRef<DiagramEditorHandle, DiagramEditorProps>(
               if (e.target === e.currentTarget) setShowSettings(false);
             }}
           >
-            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in-95 duration-150">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="font-display font-bold text-base text-slate-900 flex items-center gap-2">
                   <Settings size={17} className="text-slate-500" />
@@ -1601,6 +1602,19 @@ const DiagramEditor = forwardRef<DiagramEditorHandle, DiagramEditorProps>(
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* AI Provider */}
+                <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">
+                      AI Provider (OpenAI-compatible)
+                    </label>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      The endpoint used for generation, expansion, and transcription.
+                    </p>
+                  </div>
+                  <AiProviderSettings />
                 </div>
 
                 {/* Global AI Rules */}
