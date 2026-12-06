@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
-import { Mic, Square, Loader2, Copy } from 'lucide-react';
+import { Mic, Square, Loader2 } from 'lucide-react';
 import { transcribeAudio } from '../services/geminiService';
 
 interface AudioRecorderProps {
   onTranscription: (text: string) => void;
+  onError?: (message: string) => void;
 }
 
-const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscription }) => {
+const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscription, onError }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -33,7 +34,9 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscription }) => {
       setIsRecording(true);
     } catch (err) {
       console.error('Error accessing microphone:', err);
-      alert('Could not access microphone. Please check permissions.');
+      if (onError) {
+        onError('Microphone permission is required for voice dictation.');
+      }
     }
   };
 
@@ -47,46 +50,59 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({ onTranscription }) => {
   const processAudio = async (blob: Blob) => {
     setIsProcessing(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(blob);
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
-        // Remove header "data:audio/webm;base64,"
-        const base64Content = base64data.split(',')[1];
-        
-        const text = await transcribeAudio(base64Content, blob.type);
-        onTranscription(text);
-      };
+      const base64Content = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          resolve(result.split(',')[1] || '');
+        };
+        reader.onerror = () => reject(new Error('Failed to read audio recording'));
+        reader.readAsDataURL(blob);
+      });
+
+      const text = await transcribeAudio(base64Content, blob.type);
+      if (text) onTranscription(text);
     } catch (err) {
-      console.error("Transcription failed", err);
+      console.error('Transcription failed', err);
+      if (onError) {
+        onError('Voice transcription failed. Please try again.');
+      }
     } finally {
       setIsProcessing(false);
     }
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center">
       {!isRecording && !isProcessing && (
         <button
+          type="button"
           onClick={startRecording}
-          className="p-2 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white transition-colors"
-          title="Start Recording"
+          className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-200 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          title="Dictate workflow with voice"
+          aria-label="Start voice recording"
         >
-          <Mic size={20} />
+          <Mic size={15} />
         </button>
       )}
       {isRecording && (
         <button
+          type="button"
           onClick={stopRecording}
-          className="p-2 bg-red-600 hover:bg-red-500 rounded-full text-white animate-pulse"
-          title="Stop Recording"
+          className="h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm"
+          title="Stop recording"
+          aria-label="Stop voice recording"
         >
-          <Square size={20} />
+          <Square size={12} className="fill-current" />
+          <span>Stop</span>
         </button>
       )}
       {isProcessing && (
-        <div className="p-2 bg-gray-700 rounded-full text-gray-300">
-          <Loader2 size={20} className="animate-spin" />
+        <div
+          className="h-8 w-8 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center"
+          title="Transcribing audio..."
+        >
+          <Loader2 size={15} className="animate-spin" />
         </div>
       )}
     </div>

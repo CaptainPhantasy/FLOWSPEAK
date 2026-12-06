@@ -3,5 +3,8 @@
   "description": "Professional workflow diagramming and process visualization powered by AI.",
   "requestFramePermissions": [
     "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }

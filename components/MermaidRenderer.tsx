@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
+import { Loader2 } from 'lucide-react';
 
 interface MermaidRendererProps {
   chart: string;
@@ -11,49 +12,73 @@ const MermaidRenderer: React.FC<MermaidRendererProps> = ({ chart, onError }) => 
   const [svgContent, setSvgContent] = useState<string>('');
   const [isRendering, setIsRendering] = useState(false);
 
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
   useEffect(() => {
     mermaid.initialize({
       startOnLoad: false,
-      theme: 'default', 
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#eff6ff',
+        primaryTextColor: '#0f172a',
+        primaryBorderColor: '#93c5fd',
+        lineColor: '#64748b',
+        secondaryColor: '#f8fafc',
+        tertiaryColor: '#ffffff',
+        fontFamily: '"DM Sans", system-ui, sans-serif',
+      },
       securityLevel: 'loose',
-      fontFamily: 'Inter, sans-serif',
     });
   }, []);
 
   useEffect(() => {
     const renderChart = async () => {
-      if (!chart || !containerRef.current) return;
+      if (!chart.trim()) {
+        setSvgContent('');
+        return;
+      }
       setIsRendering(true);
 
       try {
         const id = `mermaid-${Date.now()}`;
         const { svg } = await mermaid.render(id, chart);
         setSvgContent(svg);
-        if (onError) onError(''); // Clear errors on success
+        if (onErrorRef.current) onErrorRef.current('');
       } catch (error: any) {
         console.error('Mermaid Render Failed:', error);
-        setSvgContent('');
-        if (onError) onError(error.message || 'Syntax error in Mermaid code');
+        if (onErrorRef.current) {
+          onErrorRef.current(error?.message || 'Syntax error in Mermaid code');
+        }
       } finally {
         setIsRendering(false);
       }
     };
 
-    const timeoutId = setTimeout(renderChart, 500); // Debounce rendering
+    const timeoutId = setTimeout(renderChart, 350);
     return () => clearTimeout(timeoutId);
-  }, [chart, onError]);
+  }, [chart]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center overflow-auto p-4">
-      {isRendering && <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 bg-blue-100 text-blue-700 rounded-full text-xs font-medium shadow-sm animate-pulse border border-blue-200">Rendering Diagram...</div>}
+    <div className="w-full h-full flex flex-col items-center justify-center overflow-auto bg-[#F8FAFC] p-12 relative">
+      {isRendering && (
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-lg shadow-sm text-xs font-medium text-slate-600">
+          <Loader2 size={13} className="animate-spin text-blue-600" />
+          <span>Rendering syntax...</span>
+        </div>
+      )}
       {svgContent ? (
         <div
           ref={containerRef}
-          className="w-full h-full flex items-center justify-center mermaid-svg-container"
+          className="mermaid-svg-container bg-white border border-slate-200 rounded-2xl shadow-sm p-8 min-w-[360px] max-w-full overflow-auto flex items-center justify-center"
           dangerouslySetInnerHTML={{ __html: svgContent }}
         />
       ) : (
-        <div className="text-slate-400 italic">Waiting for valid diagram code...</div>
+        <div className="text-sm text-slate-400">
+          Enter valid Mermaid syntax in the left studio panel to render your diagram.
+        </div>
       )}
     </div>
   );
