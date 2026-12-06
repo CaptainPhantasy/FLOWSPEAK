@@ -35,3 +35,6 @@ SSOT.md
 
 # Scratch work
 .scratch
+
+# Local quarantine for removed items (see .quarantine/*/RECORD.md)
+.quarantine
